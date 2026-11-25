@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.ExamAnswerMapper">
+    
+    <resultMap type="ExamAnswer" id="ExamAnswerResult">
+        <id     property="answerId"        column="answer_id"        />
+        <result property="recordId"        column="record_id"        />
+        <result property="questionId"      column="question_id"      />
+        <result property="answerContent"   column="answer_content"   />
+        <result property="isCorrect"       column="is_correct"       />
+        <result property="score"           column="score"            />
+        <result property="reviewBy"        column="review_by"         />
+        <result property="reviewTime"      column="review_time"      />
+        <result property="reviewRemark"   column="review_remark"    />
+    </resultMap>
+
+    <sql id="selectExamAnswerVo">
+        select answer_id, record_id, question_id, answer_content, is_correct, score, 
+               review_by, review_time, review_remark 
+        from exam_answer
+    </sql>
+
+    <select id="selectExamAnswerByAnswerId" parameterType="Long" resultMap="ExamAnswerResult">
+        <include refid="selectExamAnswerVo"/>
+        where answer_id = #{answerId}
+    </select>
+
+    <select id="selectExamAnswerList" parameterType="ExamAnswer" resultMap="ExamAnswerResult">
+        <include refid="selectExamAnswerVo"/>
+        <where>  
+            <if test="recordId != null">
+                and record_id = #{recordId}
+            </if>
+            <if test="questionId != null">
+                and question_id = #{questionId}
+            </if>
+            <if test="isCorrect != null and isCorrect != ''">
+                and is_correct = #{isCorrect}
+            </if>
+        </where>
+        order by answer_id
+    </select>
+
+    <select id="selectExamAnswerListByRecordId" parameterType="Long" resultMap="ExamAnswerResult">
+        <include refid="selectExamAnswerVo"/>
+        where record_id = #{recordId}
+        order by answer_id
+    </select>
+
+    <select id="selectExamAnswerByRecordIdAndQuestionId" resultMap="ExamAnswerResult">
+        <include refid="selectExamAnswerVo"/>
+        where record_id = #{recordId} and question_id = #{questionId}
+        limit 1
+    </select>
+
+    <insert id="insertExamAnswer" parameterType="ExamAnswer" useGeneratedKeys="true" keyProperty="answerId">
+        insert into exam_answer
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="recordId != null">record_id,</if>
+            <if test="questionId != null">question_id,</if>
+            <if test="answerContent != null">answer_content,</if>
+            <if test="isCorrect != null and isCorrect != ''">is_correct,</if>
+            <if test="score != null">score,</if>
+            <if test="reviewBy != null">review_by,</if>
+            <if test="reviewTime != null">review_time,</if>
+            <if test="reviewRemark != null">review_remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="recordId != null">#{recordId},</if>
+            <if test="questionId != null">#{questionId},</if>
+            <if test="answerContent != null">#{answerContent},</if>
+            <if test="isCorrect != null and isCorrect != ''">#{isCorrect},</if>
+            <if test="score != null">#{score},</if>
+            <if test="reviewBy != null">#{reviewBy},</if>
+            <if test="reviewTime != null">#{reviewTime},</if>
+            <if test="reviewRemark != null">#{reviewRemark},</if>
+        </trim>
+    </insert>
+
+    <insert id="batchInsertExamAnswer" parameterType="java.util.List">
+        insert into exam_answer(record_id, question_id, answer_content, is_correct, score)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.recordId}, #{item.questionId}, #{item.answerContent}, #{item.isCorrect}, #{item.score})
+        </foreach>
+    </insert>
+
+    <update id="updateExamAnswer" parameterType="ExamAnswer">
+        update exam_answer
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="recordId != null">record_id = #{recordId},</if>
+            <if test="questionId != null">question_id = #{questionId},</if>
+            <if test="answerContent != null">answer_content = #{answerContent},</if>
+            <if test="isCorrect != null and isCorrect != ''">is_correct = #{isCorrect},</if>
+            <if test="score != null">score = #{score},</if>
+            <if test="reviewBy != null">review_by = #{reviewBy},</if>
+            <if test="reviewTime != null">review_time = #{reviewTime},</if>
+            <if test="reviewRemark != null">review_remark = #{reviewRemark},</if>
+        </trim>
+        where answer_id = #{answerId}
+    </update>
+
+    <delete id="deleteExamAnswerByAnswerId" parameterType="Long">
+        delete from exam_answer where answer_id = #{answerId}
+    </delete>
+
+    <delete id="deleteExamAnswerByRecordId" parameterType="Long">
+        delete from exam_answer where record_id = #{recordId}
+    </delete>
+
+    <delete id="deleteExamAnswerByAnswerIds" parameterType="String">
+        delete from exam_answer where answer_id in 
+        <foreach item="answerId" collection="array" open="(" separator="," close=")">
+            #{answerId}
+        </foreach>
+    </delete>
+
+</mapper>
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.ExamPaperMapper">
+    
+    <resultMap type="ExamPaper" id="ExamPaperResult">
+        <id     property="paperId"         column="paper_id"         />
+        <result property="paperName"       column="paper_name"       />
+        <result property="paperDesc"       column="paper_desc"       />
+        <result property="positionId"      column="position_id"      />
+        <result property="levelId"         column="level_id"         />
+        <result property="accessType"      column="access_type"      />
+        <result property="accessPassword"  column="access_password" />
+        <result property="startTime"       column="start_time"       />
+        <result property="endTime"         column="end_time"         />
+        <result property="duration"       column="duration"         />
+        <result property="totalScore"      column="total_score"      />
+        <result property="passScore"       column="pass_score"       />
+        <result property="status"          column="status"           />
+        <result property="createBy"        column="create_by"        />
+        <result property="createTime"      column="create_time"      />
+        <result property="updateBy"        column="update_by"        />
+        <result property="updateTime"      column="update_time"      />
+        <result property="remark"          column="remark"           />
+        <result property="position"       column="position"         />
+        <result property="level"          column="level"             />
+        <result property="questionCount"  column="question_count"   />
+    </resultMap>
+
+    <sql id="selectExamPaperVo">
+        select paper_id, paper_name, paper_desc, position_id, level_id, access_type, access_password, 
+               start_time, end_time, duration, total_score, pass_score, status, 
+               create_by, create_time, update_by, update_time, remark 
+        from exam_paper
+    </sql>
+
+    <select id="selectExamPaperByPaperId" parameterType="Long" resultMap="ExamPaperResult">
+        <include refid="selectExamPaperVo"/>
+        where paper_id = #{paperId}
+    </select>
+
+    <select id="selectExamPaperList" parameterType="ExamPaper" resultMap="ExamPaperResult">
+        <include refid="selectExamPaperVo"/>
+        <where>  
+            <if test="paperName != null and paperName != ''">
+                and paper_name like concat('%', #{paperName}, '%')
+            </if>
+            <if test="positionId != null">
+                and position_id = #{positionId}
+            </if>
+            <if test="levelId != null">
+                and level_id = #{levelId}
+            </if>
+            <if test="accessType != null and accessType != ''">
+                and access_type = #{accessType}
+            </if>
+            <if test="status != null and status != ''">
+                and status = #{status}
+            </if>
+            <if test="params.beginTime != null and params.beginTime != ''">
+                and date_format(start_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                and date_format(end_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+            </if>
+        </where>
+        order by create_time desc
+    </select>
+
+    <select id="selectAvailableExamPaperList" parameterType="ExamPaper" resultMap="ExamPaperResult">
+        select p.paper_id, p.paper_name, p.paper_desc, 
+               COALESCE(p.position_id, (select q.position_id from exam_paper_question pq inner join exam_question q on pq.question_id = q.question_id where pq.paper_id = p.paper_id limit 1)) as position_id,
+               COALESCE(p.level_id, (select q.level_id from exam_paper_question pq inner join exam_question q on pq.question_id = q.question_id where pq.paper_id = p.paper_id limit 1)) as level_id,
+               p.access_type, p.access_password, 
+               p.start_time, p.end_time, p.duration, p.total_score, p.pass_score, p.status, 
+               p.create_by, p.create_time, p.update_by, p.update_time, p.remark,
+               COALESCE(pos.position_name, (select pos2.position_name from exam_paper_question pq2 inner join exam_question q2 on pq2.question_id = q2.question_id left join exam_position pos2 on q2.position_id = pos2.position_id where pq2.paper_id = p.paper_id limit 1)) as position,
+               COALESCE(lev.level_name, (select lev2.level_name from exam_paper_question pq3 inner join exam_question q3 on pq3.question_id = q3.question_id left join exam_level lev2 on q3.level_id = lev2.level_id where pq3.paper_id = p.paper_id limit 1)) as level,
+               (select count(*) from exam_paper_question where paper_id = p.paper_id) as question_count
+        from exam_paper p
+        left join exam_level lev on lev.level_id = p.level_id
+        left join exam_position pos on pos.position_id = p.position_id
+        <where>
+            and p.status = '1'
+            and p.end_time &gt;= now()
+            <if test="paperName != null and paperName != ''">
+                and p.paper_name like concat('%', #{paperName}, '%')
+            </if>
+            <if test="position != null and position != ''">
+                and (pos.position_name = #{position} or exists (
+                    select 1 from exam_paper_question pq 
+                    inner join exam_question q on pq.question_id = q.question_id 
+                    left join exam_position pos2 on q.position_id = pos2.position_id 
+                    where pq.paper_id = p.paper_id and pos2.position_name = #{position} limit 1
+                ))
+            </if>
+            <if test="level != null and level != ''">
+                and (lev.level_name = #{level} or exists (
+                    select 1 from exam_paper_question pq 
+                    inner join exam_question q on pq.question_id = q.question_id 
+                    left join exam_level lev2 on q.level_id = lev2.level_id 
+                    where pq.paper_id = p.paper_id and lev2.level_name = #{level} limit 1
+                ))
+            </if>
+        </where>
+        order by p.start_time desc
+    </select>
+
+    <insert id="insertExamPaper" parameterType="ExamPaper" useGeneratedKeys="true" keyProperty="paperId">
+        insert into exam_paper
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="paperName != null and paperName != ''">paper_name,</if>
+            <if test="paperDesc != null">paper_desc,</if>
+            <if test="positionId != null">position_id,</if>
+            <if test="levelId != null">level_id,</if>
+            <if test="accessType != null and accessType != ''">access_type,</if>
+            <if test="accessPassword != null">access_password,</if>
+            <if test="startTime != null">start_time,</if>
+            <if test="endTime != null">end_time,</if>
+            <if test="duration != null">duration,</if>
+            <if test="totalScore != null">total_score,</if>
+            <if test="passScore != null">pass_score,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            <if test="remark != null">remark,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="paperName != null and paperName != ''">#{paperName},</if>
+            <if test="paperDesc != null">#{paperDesc},</if>
+            <if test="positionId != null">#{positionId},</if>
+            <if test="levelId != null">#{levelId},</if>
+            <if test="accessType != null and accessType != ''">#{accessType},</if>
+            <if test="accessPassword != null">#{accessPassword},</if>
+            <if test="startTime != null">#{startTime},</if>
+            <if test="endTime != null">#{endTime},</if>
+            <if test="duration != null">#{duration},</if>
+            <if test="totalScore != null">#{totalScore},</if>
+            <if test="passScore != null">#{passScore},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            <if test="remark != null">#{remark},</if>
+            sysdate()
+        </trim>
+    </insert>
+
+    <update id="updateExamPaper" parameterType="ExamPaper">
+        update exam_paper
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="paperName != null and paperName != ''">paper_name = #{paperName},</if>
+            <if test="paperDesc != null">paper_desc = #{paperDesc},</if>
+            <if test="positionId != null">position_id = #{positionId},</if>
+            <if test="levelId != null">level_id = #{levelId},</if>
+            <if test="accessType != null and accessType != ''">access_type = #{accessType},</if>
+            <if test="accessPassword != null">access_password = #{accessPassword},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="duration != null">duration = #{duration},</if>
+            <if test="totalScore != null">total_score = #{totalScore},</if>
+            <if test="passScore != null">pass_score = #{passScore},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </trim>
+        where paper_id = #{paperId}
+    </update>
+
+    <delete id="deleteExamPaperByPaperId" parameterType="Long">
+        delete from exam_paper where paper_id = #{paperId}
+    </delete>
+
+    <delete id="deleteExamPaperByPaperIds" parameterType="String">
+        delete from exam_paper where paper_id in 
+        <foreach item="paperId" collection="array" open="(" separator="," close=")">
+            #{paperId}
+        </foreach>
+    </delete>
+
+</mapper>
+
+

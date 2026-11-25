@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.ExamQuestionMapper">
+    
+    <resultMap type="ExamQuestion" id="ExamQuestionResult">
+        <id     property="questionId"      column="question_id"      />
+        <result property="questionType"    column="question_type"    />
+        <result property="questionTitle"    column="question_title"   />
+        <result property="questionImages"   column="question_images" />
+        <result property="positionId"       column="position_id"     />
+        <result property="levelId"          column="level_id"        />
+        <result property="chapterId"        column="chapter_id"      />
+        <result property="positionName"     column="position_name"   />
+        <result property="levelName"        column="level_name"       />
+        <result property="difficulty"      column="difficulty"       />
+        <result property="score"           column="score"            />
+        <result property="answer"           column="answer"           />
+        <result property="analysis"         column="analysis"         />
+        <result property="status"          column="status"           />
+        <result property="createBy"        column="create_by"        />
+        <result property="createTime"      column="create_time"      />
+        <result property="updateBy"        column="update_by"        />
+        <result property="updateTime"      column="update_time"      />
+        <result property="remark"          column="remark"           />
+    </resultMap>
+
+    <sql id="selectExamQuestionVo">
+        select q.question_id, q.question_type, q.question_title, q.question_images, q.position_id, q.level_id, q.chapter_id, 
+               q.difficulty, q.score, q.answer, q.analysis, q.status, q.create_by, q.create_time, q.update_by, q.update_time, q.remark,
+               p.position_name, l.level_name
+        from exam_question q
+        left join exam_position p on q.position_id = p.position_id
+        left join exam_level l on q.level_id = l.level_id
+    </sql>
+
+    <select id="selectExamQuestionByQuestionId" parameterType="Long" resultMap="ExamQuestionResult">
+        <include refid="selectExamQuestionVo"/>
+        where q.question_id = #{questionId}
+    </select>
+
+    <select id="selectExamQuestionList" parameterType="ExamQuestion" resultMap="ExamQuestionResult">
+        <include refid="selectExamQuestionVo"/>
+        <where>  
+            <if test="questionType != null and questionType != ''">
+                and q.question_type = #{questionType}
+            </if>
+            <if test="questionTitle != null and questionTitle != ''">
+                and q.question_title like concat('%', #{questionTitle}, '%')
+            </if>
+            <if test="positionId != null">
+                and q.position_id = #{positionId}
+            </if>
+            <if test="levelId != null">
+                and q.level_id = #{levelId}
+            </if>
+            <if test="chapterId != null">
+                and q.chapter_id = #{chapterId}
+            </if>
+            <if test="difficulty != null and difficulty != ''">
+                and q.difficulty = #{difficulty}
+            </if>
+            <if test="status != null and status != ''">
+                and q.status = #{status}
+            </if>
+        </where>
+        order by q.create_time desc
+    </select>
+
+    <select id="selectExamQuestionListByLevelId" parameterType="Long" resultMap="ExamQuestionResult">
+        <include refid="selectExamQuestionVo"/>
+        where q.level_id = #{levelId} and q.status = '0'
+        order by q.create_time desc
+    </select>
+
+    <select id="selectExamQuestionListByPositionId" parameterType="Long" resultMap="ExamQuestionResult">
+        <include refid="selectExamQuestionVo"/>
+        where q.position_id = #{positionId} and q.status = '0'
+        order by q.create_time desc
+    </select>
+
+    <select id="selectExamQuestionListByChapterId" parameterType="Long" resultMap="ExamQuestionResult">
+        <include refid="selectExamQuestionVo"/>
+        where q.chapter_id = #{chapterId} and q.status = '0'
+        order by q.create_time desc
+    </select>
+
+    <select id="selectExamQuestionListRandom" resultMap="ExamQuestionResult">
+        <include refid="selectExamQuestionVo"/>
+        <where>  
+            <if test="examQuestion.questionType != null and examQuestion.questionType != ''">
+                and q.question_type = #{examQuestion.questionType}
+            </if>
+            <if test="examQuestion.positionId != null">
+                and q.position_id = #{examQuestion.positionId}
+            </if>
+            <if test="examQuestion.levelId != null">
+                and q.level_id = #{examQuestion.levelId}
+            </if>
+            <if test="examQuestion.chapterId != null">
+                and q.chapter_id = #{examQuestion.chapterId}
+            </if>
+            and q.status = '0'
+        </where>
+        order by rand()
+        <if test="limit != null and limit > 0">
+            limit #{limit}
+        </if>
+    </select>
+
+    <insert id="insertExamQuestion" parameterType="ExamQuestion" useGeneratedKeys="true" keyProperty="questionId">
+        insert into exam_question
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="questionType != null and questionType != ''">question_type,</if>
+            <if test="questionTitle != null and questionTitle != ''">question_title,</if>
+            <if test="questionImages != null">question_images,</if>
+            <if test="positionId != null">position_id,</if>
+            <if test="levelId != null">level_id,</if>
+            <if test="chapterId != null">chapter_id,</if>
+            <if test="difficulty != null and difficulty != ''">difficulty,</if>
+            <if test="score != null">score,</if>
+            <if test="answer != null">answer,</if>
+            <if test="analysis != null">analysis,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            <if test="remark != null">remark,</if>
+            category_id,
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="questionType != null and questionType != ''">#{questionType},</if>
+            <if test="questionTitle != null and questionTitle != ''">#{questionTitle},</if>
+            <if test="questionImages != null">#{questionImages},</if>
+            <if test="positionId != null">#{positionId},</if>
+            <if test="levelId != null">#{levelId},</if>
+            <if test="chapterId != null">#{chapterId},</if>
+            <if test="difficulty != null and difficulty != ''">#{difficulty},</if>
+            <if test="score != null">#{score},</if>
+            <if test="answer != null">#{answer},</if>
+            <if test="analysis != null">#{analysis},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            <if test="remark != null">#{remark},</if>
+            #{levelId},
+            sysdate()
+        </trim>
+    </insert>
+
+    <update id="updateExamQuestion" parameterType="ExamQuestion">
+        update exam_question
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="questionType != null and questionType != ''">question_type = #{questionType},</if>
+            <if test="questionTitle != null and questionTitle != ''">question_title = #{questionTitle},</if>
+            <if test="questionImages != null">question_images = #{questionImages},</if>
+            <if test="positionId != null">position_id = #{positionId},</if>
+            <if test="levelId != null">level_id = #{levelId},</if>
+            <if test="chapterId != null">chapter_id = #{chapterId},</if>
+            <if test="difficulty != null and difficulty != ''">difficulty = #{difficulty},</if>
+            <if test="score != null">score = #{score},</if>
+            <if test="answer != null">answer = #{answer},</if>
+            <if test="analysis != null">analysis = #{analysis},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </trim>
+        where question_id = #{questionId}
+    </update>
+
+    <delete id="deleteExamQuestionByQuestionId" parameterType="Long">
+        delete from exam_question where question_id = #{questionId}
+    </delete>
+
+    <delete id="deleteExamQuestionByQuestionIds" parameterType="String">
+        delete from exam_question where question_id in 
+        <foreach item="questionId" collection="array" open="(" separator="," close=")">
+            #{questionId}
+        </foreach>
+    </delete>
+
+</mapper>
+
+
+

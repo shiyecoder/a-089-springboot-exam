@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.ExamOptionMapper">
+    
+    <resultMap type="ExamOption" id="ExamOptionResult">
+        <id     property="optionId"        column="option_id"        />
+        <result property="questionId"      column="question_id"      />
+        <result property="optionLabel"     column="option_label"     />
+        <result property="optionContent"   column="option_content"   />
+        <result property="optionImage"     column="option_image"     />
+        <result property="isCorrect"       column="is_correct"       />
+        <result property="orderNum"        column="order_num"        />
+    </resultMap>
+
+    <sql id="selectExamOptionVo">
+        select option_id, question_id, option_label, option_content, option_image, is_correct, order_num 
+        from exam_option
+    </sql>
+
+    <select id="selectExamOptionByOptionId" parameterType="Long" resultMap="ExamOptionResult">
+        <include refid="selectExamOptionVo"/>
+        where option_id = #{optionId}
+    </select>
+
+    <select id="selectExamOptionList" parameterType="ExamOption" resultMap="ExamOptionResult">
+        <include refid="selectExamOptionVo"/>
+        <where>  
+            <if test="questionId != null">
+                and question_id = #{questionId}
+            </if>
+            <if test="optionLabel != null and optionLabel != ''">
+                and option_label = #{optionLabel}
+            </if>
+            <if test="isCorrect != null and isCorrect != ''">
+                and is_correct = #{isCorrect}
+            </if>
+        </where>
+        order by order_num
+    </select>
+
+    <select id="selectExamOptionListByQuestionId" parameterType="Long" resultMap="ExamOptionResult">
+        <include refid="selectExamOptionVo"/>
+        where question_id = #{questionId}
+        order by order_num
+    </select>
+
+    <insert id="insertExamOption" parameterType="ExamOption" useGeneratedKeys="true" keyProperty="optionId">
+        insert into exam_option
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="questionId != null">question_id,</if>
+            <if test="optionLabel != null and optionLabel != ''">option_label,</if>
+            <if test="optionContent != null and optionContent != ''">option_content,</if>
+            <if test="optionImage != null">option_image,</if>
+            <if test="isCorrect != null and isCorrect != ''">is_correct,</if>
+            <if test="orderNum != null">order_num,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="questionId != null">#{questionId},</if>
+            <if test="optionLabel != null and optionLabel != ''">#{optionLabel},</if>
+            <if test="optionContent != null and optionContent != ''">#{optionContent},</if>
+            <if test="optionImage != null">#{optionImage},</if>
+            <if test="isCorrect != null and isCorrect != ''">#{isCorrect},</if>
+            <if test="orderNum != null">#{orderNum},</if>
+        </trim>
+    </insert>
+
+    <insert id="batchInsertExamOption" parameterType="java.util.List">
+        insert into exam_option(question_id, option_label, option_content, option_image, is_correct, order_num)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.questionId}, #{item.optionLabel}, #{item.optionContent}, #{item.optionImage}, #{item.isCorrect}, #{item.orderNum})
+        </foreach>
+    </insert>
+
+    <update id="updateExamOption" parameterType="ExamOption">
+        update exam_option
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="questionId != null">question_id = #{questionId},</if>
+            <if test="optionLabel != null and optionLabel != ''">option_label = #{optionLabel},</if>
+            <if test="optionContent != null and optionContent != ''">option_content = #{optionContent},</if>
+            <if test="optionImage != null">option_image = #{optionImage},</if>
+            <if test="isCorrect != null and isCorrect != ''">is_correct = #{isCorrect},</if>
+            <if test="orderNum != null">order_num = #{orderNum},</if>
+        </trim>
+        where option_id = #{optionId}
+    </update>
+
+    <delete id="deleteExamOptionByOptionId" parameterType="Long">
+        delete from exam_option where option_id = #{optionId}
+    </delete>
+
+    <delete id="deleteExamOptionByQuestionId" parameterType="Long">
+        delete from exam_option where question_id = #{questionId}
+    </delete>
+
+    <delete id="deleteExamOptionByOptionIds" parameterType="String">
+        delete from exam_option where option_id in 
+        <foreach item="optionId" collection="array" open="(" separator="," close=")">
+            #{optionId}
+        </foreach>
+    </delete>
+
+</mapper>
+
+
+
+
+
+
+
+
+

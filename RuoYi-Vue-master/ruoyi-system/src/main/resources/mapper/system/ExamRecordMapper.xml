@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.ExamRecordMapper">
+    
+    <resultMap type="ExamRecord" id="ExamRecordResult">
+        <id     property="recordId"       column="record_id"       />
+        <result property="paperId"         column="paper_id"         />
+        <result property="userId"           column="user_id"         />
+        <result property="startTime"        column="start_time"      />
+        <result property="submitTime"       column="submit_time"     />
+        <result property="duration"        column="duration"        />
+        <result property="totalScore"      column="total_score"     />
+        <result property="theoryScore"      column="theory_score"    />
+        <result property="skillScore"       column="skill_score"     />
+        <result property="finalScore"       column="final_score"     />
+        <result property="isPassed"         column="is_passed"       />
+        <result property="status"           column="status"          />
+        <result property="createTime"       column="create_time"     />
+        <result property="updateTime"       column="update_time"     />
+        <result property="userName"         column="user_name"        />
+        <result property="nickName"         column="nick_name"        />
+        <result property="paperName"       column="paper_name"       />
+        <result property="position"        column="position_name"   />
+        <result property="level"           column="level_name"       />
+    </resultMap>
+
+    <sql id="selectExamRecordVo">
+        select r.record_id, r.paper_id, r.user_id, r.start_time, r.submit_time, r.duration, 
+               r.total_score, r.theory_score, r.skill_score, r.final_score, r.is_passed, r.status, 
+               r.create_time, r.update_time,
+               u.user_name, u.nick_name,
+               p.paper_name,
+               COALESCE(pos.position_name, 
+                   (SELECT pos2.position_name 
+                    FROM exam_paper_question epq 
+                    JOIN exam_question eq ON epq.question_id = eq.question_id 
+                    JOIN exam_position pos2 ON eq.position_id = pos2.position_id
+                    WHERE epq.paper_id = p.paper_id 
+                    LIMIT 1)
+               ) as position_name,
+               COALESCE(lev.level_name, 
+                   (SELECT lev2.level_name 
+                    FROM exam_paper_question epq 
+                    JOIN exam_question eq ON epq.question_id = eq.question_id 
+                    JOIN exam_level lev2 ON eq.level_id = lev2.level_id
+                    WHERE epq.paper_id = p.paper_id 
+                    LIMIT 1)
+               ) as level_name
+        from exam_record r
+        left join sys_user u on r.user_id = u.user_id
+        left join exam_paper p on r.paper_id = p.paper_id
+        left join exam_position pos on p.position_id = pos.position_id
+        left join exam_level lev on p.level_id = lev.level_id
+    </sql>
+
+    <select id="selectExamRecordByRecordId" parameterType="Long" resultMap="ExamRecordResult">
+        <include refid="selectExamRecordVo"/>
+        where r.record_id = #{recordId}
+    </select>
+
+    <select id="selectExamRecordList" parameterType="ExamRecord" resultMap="ExamRecordResult">
+        <include refid="selectExamRecordVo"/>
+        <where>  
+            <if test="paperId != null">
+                and r.paper_id = #{paperId}
+            </if>
+            <if test="userId != null">
+                and r.user_id = #{userId}
+            </if>
+            <if test="status != null and status != ''">
+                and r.status = #{status}
+            </if>
+            <if test="paperName != null and paperName != ''">
+                and p.paper_name like concat('%', #{paperName}, '%')
+            </if>
+            <if test="params.beginTime != null and params.beginTime != ''">
+                and date_format(r.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                and date_format(r.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+            </if>
+        </where>
+        order by r.create_time desc
+    </select>
+
+    <select id="selectExamRecordByPaperIdAndUserId" resultMap="ExamRecordResult">
+        <include refid="selectExamRecordVo"/>
+        where r.paper_id = #{paperId} and r.user_id = #{userId}
+        limit 1
+    </select>
+
+    <select id="selectExamRecordListByUserId" parameterType="Long" resultMap="ExamRecordResult">
+        <include refid="selectExamRecordVo"/>
+        where r.user_id = #{userId}
+        order by r.create_time desc
+    </select>
+
+    <select id="selectExamRecordListByPaperId" parameterType="Long" resultMap="ExamRecordResult">
+        <include refid="selectExamRecordVo"/>
+        where r.paper_id = #{paperId}
+        order by r.create_time desc
+    </select>
+
+    <insert id="insertExamRecord" parameterType="ExamRecord" useGeneratedKeys="true" keyProperty="recordId">
+        insert into exam_record
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="paperId != null">paper_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="startTime != null">start_time,</if>
+            <if test="submitTime != null">submit_time,</if>
+            <if test="duration != null">duration,</if>
+            <if test="totalScore != null">total_score,</if>
+            <if test="theoryScore != null">theory_score,</if>
+            <if test="skillScore != null">skill_score,</if>
+            <if test="finalScore != null">final_score,</if>
+            <if test="isPassed != null and isPassed != ''">is_passed,</if>
+            <if test="status != null and status != ''">status,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="paperId != null">#{paperId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="startTime != null">#{startTime},</if>
+            <if test="submitTime != null">#{submitTime},</if>
+            <if test="duration != null">#{duration},</if>
+            <if test="totalScore != null">#{totalScore},</if>
+            <if test="theoryScore != null">#{theoryScore},</if>
+            <if test="skillScore != null">#{skillScore},</if>
+            <if test="finalScore != null">#{finalScore},</if>
+            <if test="isPassed != null and isPassed != ''">#{isPassed},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            sysdate()
+        </trim>
+    </insert>
+
+    <update id="updateExamRecord" parameterType="ExamRecord">
+        update exam_record
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="paperId != null">paper_id = #{paperId},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="submitTime != null">submit_time = #{submitTime},</if>
+            <if test="duration != null">duration = #{duration},</if>
+            <if test="totalScore != null">total_score = #{totalScore},</if>
+            <if test="theoryScore != null">theory_score = #{theoryScore},</if>
+            <if test="skillScore != null">skill_score = #{skillScore},</if>
+            <if test="finalScore != null">final_score = #{finalScore},</if>
+            <if test="isPassed != null and isPassed != ''">is_passed = #{isPassed},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            update_time = sysdate()
+        </trim>
+        where record_id = #{recordId}
+    </update>
+
+    <delete id="deleteExamRecordByRecordId" parameterType="Long">
+        delete from exam_record where record_id = #{recordId}
+    </delete>
+
+    <delete id="deleteExamRecordByRecordIds" parameterType="String">
+        delete from exam_record where record_id in 
+        <foreach item="recordId" collection="array" open="(" separator="," close=")">
+            #{recordId}
+        </foreach>
+    </delete>
+
+</mapper>
+
+
+
+
+
+
+
+

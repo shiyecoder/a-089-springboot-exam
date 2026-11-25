@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.ExamPositionMapper">
+    
+    <resultMap type="ExamPosition" id="ExamPositionResult">
+        <id     property="positionId"      column="position_id"      />
+        <result property="positionName"    column="position_name"    />
+        <result property="orderNum"        column="order_num"        />
+        <result property="status"          column="status"           />
+        <result property="createBy"        column="create_by"        />
+        <result property="createTime"      column="create_time"      />
+        <result property="updateBy"        column="update_by"        />
+        <result property="updateTime"      column="update_time"      />
+        <result property="remark"          column="remark"           />
+    </resultMap>
+
+    <sql id="selectExamPositionVo">
+        select position_id, position_name, order_num, status, create_by, create_time, update_by, update_time, remark 
+        from exam_position
+    </sql>
+
+    <select id="selectExamPositionByPositionId" parameterType="Long" resultMap="ExamPositionResult">
+        <include refid="selectExamPositionVo"/>
+        where position_id = #{positionId}
+    </select>
+
+    <select id="selectExamPositionList" parameterType="ExamPosition" resultMap="ExamPositionResult">
+        <include refid="selectExamPositionVo"/>
+        <where>  
+            <if test="positionName != null and positionName != ''">
+                and position_name like concat('%', #{positionName}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                and status = #{status}
+            </if>
+        </where>
+        order by order_num
+    </select>
+
+    <select id="selectExamPositionListAll" resultMap="ExamPositionResult">
+        <include refid="selectExamPositionVo"/>
+        where status = '0'
+        order by order_num
+    </select>
+
+    <insert id="insertExamPosition" parameterType="ExamPosition" useGeneratedKeys="true" keyProperty="positionId">
+        insert into exam_position
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="positionName != null and positionName != ''">position_name,</if>
+            <if test="orderNum != null">order_num,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            <if test="remark != null">remark,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="positionName != null and positionName != ''">#{positionName},</if>
+            <if test="orderNum != null">#{orderNum},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            <if test="remark != null">#{remark},</if>
+            sysdate()
+        </trim>
+    </insert>
+
+    <update id="updateExamPosition" parameterType="ExamPosition">
+        update exam_position
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="positionName != null and positionName != ''">position_name = #{positionName},</if>
+            <if test="orderNum != null">order_num = #{orderNum},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </trim>
+        where position_id = #{positionId}
+    </update>
+
+    <delete id="deleteExamPositionByPositionId" parameterType="Long">
+        delete from exam_position where position_id = #{positionId}
+    </delete>
+
+    <delete id="deleteExamPositionByPositionIds" parameterType="String">
+        delete from exam_position where position_id in 
+        <foreach item="positionId" collection="array" open="(" separator="," close=")">
+            #{positionId}
+        </foreach>
+    </delete>
+
+</mapper>
+
+
+
+
+
+
+
